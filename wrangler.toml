@@ -1,7 +1,9 @@
 name = "bilim-ziyo"
 pages_build_output_dir = "."
+compatibility_date = "2024-11-11"
+compatibility_flags = ["nodejs_compat"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "bilim-ziyo-db"
-database_id = "REPLACE_AFTER_D1_CREATION"
+database_id = "e2732d0b-302b-4a27-b0d5-e955ed7419d8"
