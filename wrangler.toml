@@ -1,0 +1,7 @@
+name = "bilim-ziyo"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bilim-ziyo-db"
+database_id = "REPLACE_AFTER_D1_CREATION"

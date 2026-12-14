@@ -1,0 +1,8 @@
+{
+  "name": "mars-bilim-ziyo",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev .",
+    "deploy": "wrangler pages deploy . --project-name=bilim-ziyo"
+  }
+}
