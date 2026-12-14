@@ -465,6 +465,36 @@
     if (!Array.isArray(s.shopItems) || !s.shopItems.length) s.shopItems = defaultShopItems();
     if (!Array.isArray(s.orders)) s.orders = [];
     if (!Array.isArray(s.coinTx)) s.coinTx = [];
+    if (!Array.isArray(s.users)) s.users = [];
+    const ensureAccount = (role, linkedId, name, phone, status, color) => {
+      let user = s.users.find((u) => u.role === role && u.linkedId === linkedId);
+      if (user) return user;
+      const index = s.users.filter((u) => u.role === role).length + 1;
+      const loginId = role === 'teacher'
+        ? '99010' + String(index).padStart(2, '0')
+        : '99020' + String(index).padStart(3, '0');
+      user = {
+        id: role === 'teacher' ? 'u_t' + linkedId.replace(/[^0-9]/g, '') : 'u_' + linkedId,
+        name,
+        email: '',
+        loginId,
+        password: hashPassword(role === 'teacher' ? 'teacher123' : 'student123'),
+        role,
+        phone: phone || '',
+        status: status || 'active',
+        linkedId,
+        color: color || '#16A34A',
+        createdAt: iso(new Date()),
+      };
+      s.users.push(user);
+      return user;
+    };
+    (s.teachers || []).forEach((t, i) => {
+      ensureAccount('teacher', t.id, `${t.firstName} ${t.lastName}`, t.phone, t.status, t.color);
+    });
+    (s.students || []).forEach((st, i) => {
+      ensureAccount('student', st.id, `${st.firstName} ${st.lastName}`, st.phone, st.status, st.color);
+    });
     if (Array.isArray(s.users)) {
       s.users.forEach((u) => {
         if (!u.loginId) {

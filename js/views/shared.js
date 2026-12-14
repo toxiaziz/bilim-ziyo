@@ -819,6 +819,37 @@
   };
 
   /* ======================= PROFILE MODALS ======================= */
+  Views.resetAccountCredentials = function (role, linkedId) {
+    if (Auth.role() !== 'admin') return;
+    const user = DB.userByLinked(role, linkedId);
+    if (!user) {
+      UI_.toast('Hisob topilmadi.', 'error');
+      return;
+    }
+    UI_.formModal({
+      title: 'Mars ID va parol',
+      sub: user.name,
+      submitText: 'Saqlash',
+      fields: [
+        { name: 'loginId', label: 'Mars ID / Login', required: true, value: user.loginId || '' },
+        { name: 'password', label: 'Yangi parol', required: true, type: 'password', placeholder: 'Kamida 4 belgi', validate: (val) => val.length < 4 ? 'Parol kamida 4 belgidan iborat bo‘lsin.' : null },
+      ],
+      onSubmit(data) {
+        const used = DB.one('users', (u) => u.id !== user.id && String(u.loginId || '').toLowerCase() === data.loginId.trim().toLowerCase());
+        if (used) {
+          UI_.toast('Bu Mars ID band.', 'error');
+          return false;
+        }
+        DB.update('users', user.id, {
+          loginId: data.loginId.trim(),
+          password: DB.hashPassword(data.password),
+        });
+        DB.log('Mars hisob ma’lumotlari yangilandi', `${user.name} · ${data.loginId.trim()}`);
+        UI_.toast(`Mars ID: ${data.loginId.trim()} · Parol: ${data.password}`, 'success');
+      },
+    });
+  };
+
   Views.openStudentProfile = function (id) {
     const st = DB.student(id);
     if (!st) return;
@@ -832,6 +863,7 @@
     const group = DB.group(st.groupId);
     const course = DB.course(group?.courseId);
     const teacher = DB.teacher(group?.teacherId);
+    const account = DB.userByLinked('student', id);
     const att = ECP.attendanceStats(st.id);
     const avg = ECP.studentAvgGrade(st.id);
     const month = ECP.currentMonth();
@@ -872,6 +904,13 @@
           )
           .join('')}
       </div>
+      ${role === 'admin' ? `<div class="mt-4 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3" style="background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.22)">
+        <div>
+          <div class="text-[10.5px] uppercase font-semibold" style="color:var(--muted)">Mars hisob</div>
+          <div class="text-[13px] font-bold mt-0.5">Mars ID: ${esc(account?.loginId || '—')}</div>
+        </div>
+        <button class="btn btn-sm" data-reset-account>Mars ID / Parol</button>
+      </div>` : ''}
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
         <div class="rounded-xl p-3" style="background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2)">
           <div class="text-[10.5px]" style="color:var(--muted)">Davomat</div><div class="text-[18px] font-extrabold">${att.pct}%</div>
@@ -988,6 +1027,10 @@
         (role === 'admin' || role === 'teacher' ? `<button class="btn" data-pcoin>${UI_.icon('coins', 15)} Coin berish</button>` : '') +
         (canEdit ? `<button class="btn btn-primary" data-ppay>${UI_.icon('wallet', 15)} To'lov qabul qilish</button>` : ''),
       onMount(modal, close) {
+        modal.querySelector('[data-reset-account]')?.addEventListener('click', () => {
+          close();
+          setTimeout(() => Views.resetAccountCredentials('student', id), 80);
+        });
         modal.querySelectorAll('[data-ptab]').forEach((b) =>
           b.addEventListener('click', () => {
             modal.querySelectorAll('[data-ptab]').forEach((x) => x.classList.toggle('active', x === b));
@@ -1162,6 +1205,7 @@
     const pct = recs.length ? Math.round((present / recs.length) * 100) : 0;
     const schedule = DB.raw('schedules').filter((s) => s.teacherId === id);
     const canEdit = role === 'admin';
+    const account = DB.userByLinked('teacher', id);
 
     UI_.modal({
       title: "O'qituvchi profili",
@@ -1195,6 +1239,10 @@
               </div>`
             : ''
         }
+        ${canEdit ? `<div class="mt-4 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3" style="background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.22)">
+          <div><div class="text-[10.5px] uppercase font-semibold" style="color:var(--muted)">Mars hisob</div><div class="text-[13px] font-bold mt-0.5">Mars ID: ${esc(account?.loginId || '—')}</div></div>
+          <button class="btn btn-sm" data-reset-account>Mars ID / Parol</button>
+        </div>` : ''}
         <div class="mt-5">
           <div class="text-[12px] font-bold mb-2">Guruhlar</div>
           ${
@@ -1218,6 +1266,10 @@
         </div>`,
       footer: `<button class="btn" data-close>Yopish</button>${canEdit ? `<button class="btn btn-primary" data-tedit>${UI_.icon('pencil', 15)} Tahrirlash</button>` : ''}`,
       onMount(modal, close) {
+        modal.querySelector('[data-reset-account]')?.addEventListener('click', () => {
+          close();
+          setTimeout(() => Views.resetAccountCredentials('teacher', id), 80);
+        });
         modal.querySelectorAll('[data-pgroup]').forEach((n) =>
           n.addEventListener('click', () => {
             close();
